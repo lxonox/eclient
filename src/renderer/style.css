@@ -1,0 +1,39 @@
+/* 全局文字和背景基线，登录前后的页面共用。 */
+:root {
+  font-family: system-ui, sans-serif;
+  color: #122b3e;
+  background: #f4f7f9;
+  font-synthesis: none;
+  line-height: 1.6;
+}
+
+/* 基础盒模型与窗口容器：让边框计入宽高，并限制大窗口中的内容宽度。 */
+* { box-sizing: border-box; }
+body { margin: 0; }
+.shell { max-width: 1080px; margin: auto; padding: 0 32px 32px; }
+/* 品牌栏与弱化文案。 */
+.header { display: flex; align-items: baseline; gap: 16px; padding: 24px 0; border-bottom: 1px solid #d9e3eb; }
+.brand { font-size: 24px; font-weight: 750; }
+.label, .lead, footer { color: #486173; }
+/* 通用内容卡片。clamp 用最小值和最大值约束随窗口变化的字号与间距。 */
+.card { margin: clamp(28px, 8vh, 90px) auto 0; max-width: 790px; padding: clamp(22px, 5vw, 52px); background: #fff; border: 1px solid #d9e3eb; border-radius: 18px; }
+.eyebrow { margin: 0 0 8px; color: #0a6072; font-weight: 680; letter-spacing: .06em; }
+h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.22; }
+.lead { margin-bottom: 24px; }
+/* 已登录页面的信息区：标签与值分开显示，宽度不足时网格可换行。 */
+.status { padding: 14px 16px; border: 1px solid #cadce6; background: #edf5f8; border-radius: 10px; }
+.status p { margin: 0; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 12px; margin: 0; }
+dt { font-size: 13px; color: #3d5c70; }
+dd { margin: 0; font-weight: 650; }
+footer { margin-top: 20px; font-size: 14px; }
+/* 登录卡片较窄；表单按行排列，标签和输入框保持固定的垂直间距。 */
+.auth-card { max-width: 560px; }
+.login-form { display: grid; gap: 16px; }
+.login-form label { display: grid; gap: 5px; font-weight: 650; }
+.login-form input { padding: 10px 12px; border: 1px solid #a9becb; border-radius: 8px; font: inherit; }
+/* 交互反馈：区分可用、禁用与键盘焦点。本段只负责外观，能否点击由 React 属性控制。 */
+button { padding: 10px 16px; border: 1px solid #0c5d70; border-radius: 8px; background: #0c5d70; color: #fff; font: inherit; cursor: pointer; }
+button:disabled, input:disabled { opacity: .65; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid #127ca6; outline-offset: 3px; }
+.error { margin: 0; color: #a62b30; }

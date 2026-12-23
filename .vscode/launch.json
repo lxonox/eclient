@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Eclient - React 页面",
+      "type": "chrome",
+      "request": "attach",
+      "port": 9222,
+      "webRoot": "${workspaceFolder}/src/renderer"
+    },
+    {
+      "name": "Eclient - Electron 主进程",
+      "type": "node",
+      "request": "attach",
+      "port": 5858,
+      "outFiles": ["${workspaceFolder}/out/main/**/*.js"],
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}
