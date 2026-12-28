@@ -1,0 +1,21 @@
+/* 工作台模块共享样式：面板基础、可拖拽表头把手、操作按钮链接。任务与检测项模块共用。 */
+/* 颜色变量 --ink/--accent 等定义在 .app-shell 上（外壳样式）。 */
+
+/* 工作台根容器与面板。 */
+.workspace-content { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.workspace-panel { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+
+/* 面板内提示条（加载/错误/空数据）。 */
+.panel-notice { margin: 0; padding: 12px 16px; font-size: 15px; }
+.panel-notice.lead { color: var(--ink-2); }
+
+/* react-resizable 注入的把手：贴在表头右边缘，拖拽调整列宽。 */
+.ant-table-thead > tr > th.react-resizable { position: relative; }
+.col-resizer { position: absolute; top: 0; right: -4px; width: 12px; height: 100%; cursor: col-resize; z-index: 1; }
+.col-resizer::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: 5px; width: 2px; background: #c5cbd1; border-radius: 1px; }
+.col-resizer:hover::before, .col-resizer:active::before { background: var(--accent); width: 3px; left: 4px; }
+
+/* 操作列里的链接按钮从单元格左侧排开，不贴到列的最右边。 */
+.task-actions { display: flex; justify-content: flex-start; gap: 0 2px; }
+.task-action { padding: 0 6px; height: auto; font-size: 14px; }
+.cell-date { font-variant-numeric: tabular-nums; }

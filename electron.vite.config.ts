@@ -29,7 +29,8 @@ export default defineConfig({
             attrs: {
               'http-equiv': 'Content-Security-Policy',
               // 正式 React 页面不直接连接网络。访问 LIMS 的请求由 Main 发出，不经过这份页面策略。
-              content: `${baseCsp}; script-src 'self'; style-src 'self'; connect-src 'none'`
+              // style-src 需允许内联：antd v5 用 CSS-in-JS 在运行时注入 <style>，纯 'self' 会拦截掉全部组件样式。
+              content: `${baseCsp}; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'`
             },
             injectTo: 'head-prepend'
           }]

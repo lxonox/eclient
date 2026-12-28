@@ -1,0 +1,19 @@
+/* 任务列表。操作按钮的共用样式在 share/table.css。 */
+
+/* 占位操作的反馈：短暂出现在窗口底部中央（任务行操作提示）。 */
+.task-toast { position: fixed; left: 50%; bottom: 28px; z-index: 10; margin: 0; padding: 9px 18px;
+  background: var(--ink); color: #fff; font-size: 15px; border-radius: 999px; box-shadow: 0 8px 24px #1f232833; transform: translateX(-50%);
+  animation: toast-in .18s ease-out; max-width: min(80vw, 520px); text-align: center; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .task-toast { animation: none; } }
+
+.task-list-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.task-list-panel[hidden] { display: none; }
+
+/* 任务表使用 antd Table 自带表头、分页和空状态，这里只补选中行和可点击光标。 */
+.task-table .ant-table-tbody > tr { cursor: pointer; }
+.task-table .ant-table-tbody > tr.is-selected > td { background: var(--accent-soft); }
+
+/* 任务行：整行可点击，选中高亮；长任务名称换行显示完整。 */
+.row-link { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.row-title { display: block; white-space: normal; overflow-wrap: anywhere; font-weight: 600; color: var(--ink); }

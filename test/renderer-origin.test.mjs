@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isTrustedRendererUrl } from '../src/main/renderer-origin.ts'
+import { isTrustedRendererUrl } from '../src/main/security/renderer-origin.ts'
 
 const dev = 'http://127.0.0.1:5173/'
 const built = 'file:///opt/Eclient/out/renderer/index.html'

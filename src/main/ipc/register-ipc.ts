@@ -1,14 +1,19 @@
 import { app, ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { desktopChannels, type DesktopStatus } from '../../shared/desktop'
 import { authChannels } from '../../shared/auth'
+import { taskChannels } from '../../shared/task'
+import { checkItemChannels } from '../../shared/check-item'
+import type { TaskService } from '../task/task-service'
+import type { CheckItemService } from '../check-item/check-item-service'
 import type { SessionService } from '../auth/session'
-import { isTrustedRendererUrl } from '../renderer-origin'
+import { isTrustedRendererUrl } from '../security/renderer-origin'
 
 /**
  * 注册 Electron 内部消息的接收端，与 Preload 的 invoke 一一对应，不是 HTTP 路由。
  * getWindow 在收到消息时才读取窗口，因为启动注册时窗口尚未创建，关闭后也可能重开。
  */
-export function registerIpc(getWindow: () => BrowserWindow | null, rendererUrl: string, session: SessionService): void {
+export function registerIpc(getWindow: () => BrowserWindow | null, rendererUrl: string, session: SessionService,
+  tasks: TaskService, checkItems: CheckItemService, syncSessionWindow: () => void): void {
   // route 统一处理通道的入口检查；handler 只在检查通过后执行。
   function route(channel: string, argumentCount: number, handler: (...args: unknown[]) => unknown): void {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]): unknown => {
@@ -28,8 +33,20 @@ export function registerIpc(getWindow: () => BrowserWindow | null, rendererUrl: 
   }))
   // 会话读取：把 Main 的可公开快照交给 AuthGate。
   route(authChannels.getSession, 0, () => session.getState())
-  // 登录：接收一个凭据对象；真正的认证由会话服务发起。
-  route(authChannels.signIn, 1, (credentials) => session.signIn(credentials))
-  // 退出：只清本地会话，不能理解成后端令牌撤销。
-  route(authChannels.signOut, 0, () => session.signOut())
+  // 登录：认证成功后才切换窗口；失败或取消时保持登录尺寸、返回原来的结构化错误。
+  route(authChannels.signIn, 1, async (credentials) => {
+    const result = await session.signIn(credentials)
+    if (result.ok) syncSessionWindow()
+    return result
+  })
+  // 退出：先清本地会话并取消业务读取，再恢复登录窗口，不调用后端注销接口。
+  route(authChannels.signOut, 0, () => {
+    session.signOut()
+    syncSessionWindow()
+  })
+  // 任务桥：检查消息来源与参数个数；任务服务继续校验条件、业务范围与登录实例。
+  route(taskChannels.list, 1, query => tasks.list(query))
+  // 检测项桥：同样由来源检查进入，检测项服务核对 ID 与归属后只读数据。
+  route(checkItemChannels.projects, 1, query => checkItems.projects(query))
+  route(checkItemChannels.sources, 1, query => checkItems.sources(query))
 }

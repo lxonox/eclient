@@ -1,63 +1,15 @@
 import type { AuthErrorCode, Credentials, SessionUser } from '../../shared/auth.ts'
+import { discardLimsBody, isRecord, readLimsJson } from '../lims/response.ts'
 
 /** 仅在主进程使用的认证结果。真实认证成功带 token，演示成功的 token 为 null。 */
-export type Verification = { ok: true; user: SessionUser; token: string | null } |
+type Verification = { ok: true; user: SessionUser; token: string | null } |
   { ok: false; code: AuthErrorCode }
 
 /** 真实和演示认证使用同一签名；signal 允许会话服务取消正在进行的请求。 */
 export type VerifyCredentials = (credentials: Credentials, signal: AbortSignal) => Promise<Verification>
 
-// 限制实际读入的回包大小（1 MiB），不依赖可能缺失或不准确的 Content-Length。
-const maxReplyBytes = 1024 * 1024
-// 数字型 ID 只接受非负整数的十进制文本；服务端本来传字符串时不走数字转换。
-const idPattern = /^\d+$/
-
-/** 将未知值缩小到普通 JSON 对象的形状，以便逐层读取字段。null 和数组不算。 */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/** 保留数字型 id 的原始文本，避免长整型 ID 一旦转成 Number 就被舍入。 */
-function parseJson(text: string): unknown {
-  const revive = (key: string, value: unknown, context?: { source?: string }): unknown => {
-    if (key !== 'id' || typeof value !== 'number') return value
-    // 运行时能提供原始数字时优先使用；不能提供时只接受可安全表示的整数。
-    return context?.source && idPattern.test(context.source) ? context.source :
-      (!context && Number.isSafeInteger(value) && value >= 0 ? String(value) : null)
-  }
-  return JSON.parse(text, revive) as unknown
-}
-
-/** 按块读取 UTF-8 文本并统计大小，再交给 parseJson；不用会直接解析数字的 response.json()。 */
-async function readResponse(response: Response): Promise<unknown> {
-  const reader = response.body?.getReader()
-  if (!reader) return undefined
-  // fatal: true 遇到无效编码时报错；stream: true 允许一个汉字跨两个数据块。
-  const decoder = new TextDecoder('utf-8', { fatal: true })
-  let bytes = 0
-  let body = ''
-  try {
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      bytes += value.byteLength
-      if (bytes > maxReplyBytes) throw new Error('Response too large')
-      body += decoder.decode(value, { stream: true })
-    }
-    // 结束流式解码后，再解析完整 JSON；回包不是 JSON 时由外层识别为异常。
-    return parseJson(body + decoder.decode())
-  } catch (error) {
-    void reader.cancel().catch(() => {})
-    throw error
-  } finally {
-    reader.releaseLock()
-  }
-}
-
-/** 不需要失败回包中的正文，取消读取；取消本身的失败不覆盖已知的 HTTP 状态。 */
-function discardBody(response: Response): void {
-  void response.body?.cancel().catch(() => {})
-}
+// 登录回包的用户和科室标识都叫 id；共用读取器只按显式字段保留数字原文。
+const loginIdFields = new Set(['id'])
 
 /**
  * 创建真实认证函数。创建时不发请求，调用后才 POST /auth/clientLogin。
@@ -81,7 +33,7 @@ export function createLimsVerifier(loginUrl: string, request: typeof fetch = fet
       })
       // 第一层只看 HTTP 状态：401 是认证拒绝，403 是无权限，429 和 5xx 是服务暂不可用。
       if (!response.ok) {
-        discardBody(response)
+        discardLimsBody(response)
         if (response.status === 401) return { ok: false, code: 'REJECTED' }
         if (response.status === 403) return { ok: false, code: 'FORBIDDEN' }
         if (response.status >= 500 || response.status === 429) return { ok: false, code: 'SERVICE_UNAVAILABLE' }
@@ -91,7 +43,7 @@ export function createLimsVerifier(loginUrl: string, request: typeof fetch = fet
       // HTTP 2xx 还要读正文。请求中止或带底层原因的读取错误交给外层归类；其他解析错误是回包异常。
       let body: unknown
       try {
-        body = await readResponse(response)
+        body = await readLimsJson(response, loginIdFields)
       } catch (error) {
         if (requestSignal.aborted || error instanceof TypeError && error.cause) throw error
         return { ok: false, code: 'BAD_RESPONSE' }

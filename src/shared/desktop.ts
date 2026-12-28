@@ -1,4 +1,6 @@
 import type { AuthAPI, AuthMode } from './auth'
+import type { TaskAPI } from './task'
+import type { CheckItemAPI } from './check-item'
 
 /** 桌面基础功能的 IPC 通道；登录相关通道另在 auth.ts。 */
 export const desktopChannels = {
@@ -19,6 +21,10 @@ export interface DesktopStatus {
 export interface DesktopAPI {
   /** 异步读取桌面状态，不发后端请求。 */
   getStatus(): Promise<DesktopStatus>
-  /** 认证功能组，包含读会话、登录和退出三个方法。 */
+  /** 认证功能组，包含会话读取、登录、退出和失效通知。 */
   auth: AuthAPI
+  /** 任务列表只读操作。 */
+  task: TaskAPI
+  /** 检测项与来源只读操作。 */
+  checkItem: CheckItemAPI
 }

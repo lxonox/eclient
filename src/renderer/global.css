@@ -1,0 +1,25 @@
+/* 全局文字和背景基线，登录前后的页面共用。以白灰为主，不用彩色。 */
+:root {
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  color: #1f2328;
+  background: #f5f6f7;
+  font-synthesis: none;
+  line-height: 1.6;
+}
+
+/* 基础盒模型与窗口容器：让边框计入宽高。 */
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+/* 弱化文案与标题基线。 */
+.lead { color: #5c636b; }
+h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.22; }
+
+/* 交互反馈：区分可用、禁用与键盘焦点。本段只负责外观，能否点击由 React 属性控制。 */
+button:disabled, input:disabled { opacity: .65; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid #3f444a; outline-offset: 3px; }
+.error { margin: 0; color: #b42318; }
+
+/* 仅屏幕阅读器可见的辅助文本。 */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

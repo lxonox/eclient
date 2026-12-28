@@ -20,7 +20,7 @@ function readCredentials(input: unknown): Credentials | null {
  */
 export class SessionService {
   /** 已建立的会话；null 表示未登录。令牌只留在这份主进程状态中，密码不保存。 */
-  #session: { user: SessionUser; token: string | null } | null = null
+  #session: { user: SessionUser; scope: Readonly<{ token: string | null; signal: AbortSignal }>; abort: AbortController } | null = null
   /** 当前在途登录；对象本身标识本次尝试，signal 可通知认证函数取消。 */
   #pending: AbortController | null = null
 
@@ -68,7 +68,8 @@ export class SessionService {
       if (!result.ok) return result
 
       // Main 持有完整认证状态；发送给页面的结果只包含公开用户字段。
-      this.#session = { token: result.token, user: { ...result.user } }
+      const abort = new AbortController()
+      this.#session = { user: { ...result.user }, scope: { token: result.token, signal: abort.signal }, abort }
       return { ok: true, user: { ...result.user } }
     } catch {
       // 对认证函数意外抛出的异常兜底，不把异常原文跨 IPC 返回。
@@ -79,11 +80,28 @@ export class SessionService {
     }
   }
 
+  /**
+   * 返回当前登录实例的私有读取上下文，只有 Main 的业务服务可用。
+   * 无会话返回 null；演示会话仍有上下文，但 token 为 null。对象身份区分每次登录，同一账号也不会复用。
+   */
+  readScope(): Readonly<{ token: string | null; signal: AbortSignal }> | null {
+    return this.#session?.scope ?? null
+  }
+
+  /** 只有仍属于当前会话的业务 401 才能使其失效，旧请求不能退出新登录。 */
+  expireIfCurrent(scope: NonNullable<ReturnType<SessionService['readScope']>>): boolean {
+    if (this.readScope() !== scope) return false
+    this.signOut()
+    return true
+  }
+
   /** 本地退出，不调用 LIMS 注销接口。先让旧请求失效，再发出取消信号。 */
   signOut(): void {
+    const active = this.#session
     this.#session = null
     const pending = this.#pending
     this.#pending = null
+    active?.abort.abort()
     pending?.abort()
   }
 }

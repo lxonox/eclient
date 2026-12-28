@@ -1,0 +1,63 @@
+/* 首页外壳专属样式：桌面客户端骨架（antd Layout：左侧 Sider 导航 + 右侧顶栏与工作区）。 */
+/* 整体以白灰为主：相邻模块各占一档灰度、差值控制在几级内，靠细线划界，既有区分又不刺眼。 */
+.app-shell {
+  --ink: #1f2328;        /* 主要文字 */
+  --ink-2: #5c636b;      /* 次要文字、表头、标签 */
+  --line: #d8dee3;       /* 分隔线 */
+  --line-strong: #c2cbd2;
+  --accent: #3f444a;     /* 强调竖条 */
+  --accent-soft: #eef1f4;/* 选中行底 */
+  --accent-line: #e0e5e9;
+  --top-bg: #ffffff;     /* 顶栏：白 */
+  --sider-cap: #f5f7f9;  /* 侧栏上下两块：浅灰，与顶栏差一档 */
+  --sider-bg: #eef1f4;   /* 侧栏菜单区：再深一档，突出导航 */
+  height: 100vh; background: #f6f7f9; /* 内容区：比菜单区浅一档 */
+}
+
+/* 左侧栏：菜单区用 --sider-bg，上下两块各覆盖为 --sider-cap，三块相邻不同色。 */
+.app-sider { background: var(--sider-bg); border-right: 1px solid var(--line); }
+.app-sider .ant-layout-sider-children { display: flex; flex-direction: column; }
+.app-sider .app-menu { flex: 1 1 auto; border-inline-end: 0 none; background: transparent; }
+.app-sider .ant-menu .ant-menu-item { border-radius: 6px; margin-inline: 8px; }
+.app-sider .ant-menu-light .ant-menu-item:hover { background: #e6ebf0; }
+.app-sider .ant-menu-light .ant-menu-item-selected { background: #e0e6ec; font-weight: 600; }
+.app-sider .ant-menu-light .ant-menu-item-selected:hover { background: #e0e6ec; }
+.app-sider .ant-menu .ant-menu-item-selected::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
+  background: var(--accent); border-radius: 0 2px 2px 0;
+}
+
+/* 系统标识：浅灰、与右侧顶栏等高；靠一档色差与竖线分开，顶部不连成一条白杠。 */
+.sys-mark { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 18px;
+  font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: .3px; white-space: nowrap;
+  background: var(--sider-cap); border-bottom: 1px solid var(--line); }
+.sys-mark::before { content: ""; width: 6px; height: 18px; border-radius: 3px; background: var(--accent); }
+
+/* 右侧主体：顶栏工具栏 + 内容区纵向排布。 */
+.app-main { min-width: 0; }
+.top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex: 0 0 auto; height: 56px; padding: 0 20px; background: var(--top-bg); border-bottom: 1px solid var(--line); }
+.view-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: var(--ink); }
+.view-title::before { content: ""; width: 3px; height: 16px; border-radius: 2px; background: var(--accent); }
+
+/* 侧栏底部用户信息：浅灰静态展示区，与菜单区差一档并加分隔线，不是按钮或菜单项。 */
+.sider-user { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; padding: 14px 16px;
+  background: var(--sider-cap); border-top: 1px solid var(--line); }
+.sider-user-avatar { flex: 0 0 auto; background: #e0e6ec; color: var(--ink-2); }
+.sider-user-meta { min-width: 0; }
+.sider-user-name { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sider-user-dept { font-size: 13px; color: var(--ink-2); line-height: 1.5;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 内容区：只放工作台，作为纵向弹性容器让面板撑满剩余高度；表格内部滚动，分页器始终可见。
+   四周留出 32px 边距，让工作台面板向中间收拢、不贴边框，同时不过分挤占表格宽度。 */
+.app-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 32px; }
+
+/* 展示区顶部的告警条（任务未加载 / 退出失败）。 */
+.workspace-alert { margin: 0 0 12px; padding: 8px 14px; background: #fdf3f2; border: 1px solid #f0cfcd; border-radius: 8px; }
+
+/* 窄窗口：内容区内边距适度收紧，但仍与边框保持间距。 */
+@media (max-width: 820px) {
+  .app-content { padding: 20px; }
+}

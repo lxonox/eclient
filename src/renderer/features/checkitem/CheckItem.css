@@ -1,0 +1,38 @@
+/* 检测项使用 antd 表格的合并单元格做分组。这里只补折叠箭头、小项缩进、层次与选中行。 */
+
+/* 检测项展示区：任务提示与表格卡片分成两块，留出间距；表格卡片撑满剩余高度并在内部滚动。 */
+.detail-workspace { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+/* 卡片底色与大项行一致，让数据行结束后的空白与大项同色，不出现突兀的白块。 */
+.detail-panel { flex: 1 1 auto; min-height: 0; overflow: auto; background: #fafbfc; }
+.item-table .ant-table-tbody > tr { cursor: pointer; }
+.item-table .ant-table-tbody > tr.is-static { cursor: default; }
+
+/* 任务上下文提示：一行轻量灰字，不加背景框；靠间距与下方表格卡片区分。 */
+.task-hint { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  padding: 2px 16px; }
+.task-hint-field { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 14px; }
+/* 只给「任务」「样品」标签加浅灰小胶囊，与后面的值区分开。 */
+.task-hint-field b { font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
+  padding: 2px 7px; background: var(--accent-soft); border-radius: 4px; }
+.task-hint-field span { color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-hint-sep { width: 1px; height: 13px; background: var(--line); }
+
+/* 大项与小项同属一张表：底色只做极轻区分，靠字重、缩进与左侧竖条体现层次，避免灰白割裂。 */
+.item-table .ant-table-tbody > tr.is-group > td {
+  background: #fafbfc;
+  font-weight: 600;
+  border-bottom: 1px solid var(--accent-line);
+}
+.item-table .ant-table-tbody > tr.is-group:hover > td { background: #f4f6f8; }
+.item-table .ant-table-tbody > tr.is-group > td:first-child { position: relative; }
+.item-table .ant-table-tbody > tr.is-group > td:first-child::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
+  background: var(--accent); border-radius: 0 2px 2px 0;
+}
+.item-table .ant-table-tbody > tr.is-open > td { background: var(--accent-soft); }
+
+/* 大项标题带折叠箭头；小项名称向右缩进，展开时也能看出从属关系。 */
+.group-title { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+.group-caret { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--ink-2); }
+.group-caret.is-collapsed { transform: rotate(-90deg); }
+.item-name { display: block; margin-left: 22px; white-space: normal; overflow-wrap: anywhere; font-weight: 500; color: var(--ink); }

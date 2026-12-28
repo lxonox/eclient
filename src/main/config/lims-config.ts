@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { ConfigIssue, ConfigSource } from '../../shared/auth.ts'
 
 /** 主进程启动配置：登录和后续业务共用同一个基址。 */
-export type LimsConfig = { mode: 'mock' } | { mode: 'unavailable'; issue: ConfigIssue } |
+type LimsConfig = { mode: 'mock' } | { mode: 'unavailable'; issue: ConfigIssue } |
   { mode: 'integration'; baseUrl: string; source: ConfigSource; suggestedUsername?: string }
 
 export const LIMS_CONFIG_FILENAME = 'config.json'

@@ -2,7 +2,8 @@
 export const authChannels = {
   getSession: 'auth:get-session', // 读取 Main 中已有的本地会话，不重新登录。
   signIn: 'auth:sign-in', // 提交用户名和密码，由 Main 选择演示校验或真实认证。
-  signOut: 'auth:sign-out' // 清除应用本地会话，不请求后端注销。
+  signOut: 'auth:sign-out', // 清除应用本地会话，不请求后端注销。
+  expired: 'auth:expired' // Main 清理当前会话后，只通知界面返回登录。
 } as const
 
 // mock：未配地址，离线演示；integration：地址配置有效，登录时才发请求；unavailable：配置有误，阻止登录。
@@ -61,4 +62,6 @@ export interface AuthAPI {
   signIn(credentials: Credentials): Promise<SignInResult>
   /** 请求 Main 完成本地退出；成功后没有需要返回的数据。 */
   signOut(): Promise<void>
+  /** 订阅在线会话失效；返回取消订阅函数，不暴露 Electron 事件对象。 */
+  onExpired(listener: () => void): () => void
 }
