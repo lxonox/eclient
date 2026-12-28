@@ -3,15 +3,15 @@ import { assignmentPath, badResponse, codeText, createLimsReader, detectionBizTy
   record, requiredId, requiredText, rows, text } from '../lims/client.ts'
 import { isRecord } from '../lims/response.ts'
 
-/** 在线和演示复用的默认页大小；页面可在分页器里切换到下面这几个受控值。 */
+/** 在线和演示使用同一套界面页大小；仅在未传 size 时使用默认 20。 */
 const taskPageSizes = [10, 20, 50] as const
 const taskPageSize = 20
-/** 统一取本页大小；缺省或演示数据都回到默认 20，避免各处口径不一致。 */
 const pageSizeOf = (query: TaskQuery): number => query.size ?? taskPageSize
 
 /** 旧客户端的在办状态集合，含检测、审核及编制；不把「进行中」误当成单状态 3。 */
 const ongoingStatuses = new Set(['3', '8', '10', '11', '12', '13', '14', '16', '17', '18', '19'])
-/** 未确认服务端多状态分页前，有界读取；超过上限报错，不返回截断的总数。 */
+/** 未确认服务端多状态分页前，固定按 20 条扫描、最多 100 页；界面换页大小不改变查询上限。 */
+const ongoingScanPageSize = 20
 const maxOngoingScanPages = 100
 
 /** 待接取和已完成可走单状态过滤；全部及进行中的原始扫描始终限定检测。 */
@@ -33,7 +33,7 @@ export function parseTaskQuery(input: unknown): TaskQuery | null {
     page <= Math.floor(Number.MAX_SAFE_INTEGER / allowedSize) ? { view, page, size: allowedSize } : null
 }
 
-/** 验证总数、页内容和检测口径，构造只够页面使用的分页摘要。 */
+/** 验证单页基本边界及检测口径；页长完整性由单页查询或连续扫描各自核对。 */
 function decodeTaskPage(body: unknown, query: TaskQuery): TaskPage {
   const value = record(body)
   const total = value.totalElements
@@ -74,7 +74,7 @@ export interface TaskSource {
 export function createLimsTaskSource(baseUrl: string, request: typeof fetch = fetch, timeoutMs = 60_000): TaskSource {
   const get = createLimsReader(baseUrl, request, timeoutMs)
 
-  /** 单页远端读取。固定检测类型、排序与页大小，参数按旧端接口编码一次。 */
+  /** 单页远端读取：固定检测类型和排序，按调用方指定的页大小请求。 */
   async function readPage(query: TaskQuery, token: string | null, signal: AbortSignal): Promise<TaskPage> {
     const params = new URLSearchParams()
     const status = statusFor(query.view)
@@ -97,12 +97,13 @@ export function createLimsTaskSource(baseUrl: string, request: typeof fetch = fe
     const seen = new Set<string>()
     const matches: TaskRow[] = []
     try {
-      const first = await readPage({ view: 'all', page: 0, size }, token, scanSignal)
-      const pages = Math.ceil(first.total / size)
+      const scanQuery: TaskQuery = { view: 'all', page: 0, size: ongoingScanPageSize }
+      const first = await readPage(scanQuery, token, scanSignal)
+      const pages = Math.ceil(first.total / ongoingScanPageSize)
       if (pages > maxOngoingScanPages) throw new ReadError('SCAN_LIMIT')
       for (let page = 0; page < Math.max(1, pages); page++) {
-        const result = page === 0 ? first : await readPage({ view: 'all', page, size }, token, scanSignal)
-        const expected = Math.min(size, first.total - page * size)
+        const result = page === 0 ? first : await readPage({ ...scanQuery, page }, token, scanSignal)
+        const expected = Math.min(ongoingScanPageSize, first.total - page * ongoingScanPageSize)
         if (result.total !== first.total || result.rows.length !== expected) throw new ReadError('LIST_CHANGED')
         for (const task of result.rows) {
           if (seen.has(task.taskDetailId)) throw new ReadError('LIST_CHANGED')
@@ -121,8 +122,13 @@ export function createLimsTaskSource(baseUrl: string, request: typeof fetch = fe
   }
 
   return {
-    list(query, token, signal) {
-      return query.view === 'ongoing' ? readOngoing(query, token, signal) : readPage(query, token, signal)
+    async list(query, token, signal) {
+      if (query.view === 'ongoing') return readOngoing(query, token, signal)
+      const result = await readPage(query, token, signal)
+      // 合法末页可以不足一页；若总数缩小到当前页之外，只能返回空页。
+      const expected = Math.min(result.size, Math.max(0, result.total - result.page * result.size))
+      if (result.rows.length !== expected) return badResponse()
+      return result
     }
   }
 }

@@ -90,6 +90,21 @@ test('M02 page size switch passes a controlled size to the backend', async t => 
   assert.deepEqual(observed, ['10'])
 })
 
+test('M02 rejects short nonempty ordinary pages instead of showing an incomplete result', async () => {
+  const { tasks, session } = online('https://fixture.test', async url => {
+    const params = new URL(url).searchParams
+    return Response.json({ totalElements: 22, content: [{
+      taskDetailId: 'short-page', taskNo: 'T-1', taskName: '检测任务', taskStatus: params.get('taskStatus') ?? '3', checkBizType: 2
+    }] })
+  })
+  await signIn(session)
+  for (const view of ['all', 'pending', 'completed']) {
+    for (const page of [0, 2]) {
+      assert.deepEqual(await tasks.list({ view, page, size: 10 }), failure('BAD_RESPONSE'))
+    }
+  }
+})
+
 test('M02 pagination only accepts a controlled page size', async () => {
   const { tasks, session } = online('https://fixture.test', async () => assert.fail('unexpected request'))
   await signIn(session)
@@ -121,6 +136,28 @@ test('M02 ongoing filters every detection page before reporting its own total an
   assert.equal(first.data.rows.at(-1).taskStatus, '10')
   assert.deepEqual(second.data.rows.map(row => row.taskStatus), ['11'])
   assert.deepEqual(requested, [0, 1, 0, 1])
+})
+
+test('M02 ongoing scans the same dataset regardless of interface page size', async () => {
+  const scanRequests = []
+  const { tasks, session } = online('https://fixture.test', async url => {
+    const params = new URL(url).searchParams
+    const page = Number(params.get('page'))
+    const size = Number(params.get('size'))
+    scanRequests.push([page, size])
+    return new Response(taskRows(page, 1001, '3', size))
+  })
+  await signIn(session)
+  for (const size of [10, 20, 50]) {
+    const result = await tasks.list({ view: 'ongoing', page: 1, size })
+    assert.equal(result.ok, true)
+    assert.equal(result.data.total, 1001)
+    assert.equal(result.data.page, 1)
+    assert.equal(result.data.size, size)
+    assert.equal(result.data.rows.length, size)
+    assert.equal(result.data.rows[0].taskDetailId, String(BigInt(largeDetailId) + BigInt(size)))
+    assert.deepEqual(scanRequests.splice(0), Array.from({ length: 51 }, (_, page) => [page, 20]))
+  }
 })
 
 test('M02 ongoing reports excessive or changing results rather than a false total', async () => {
